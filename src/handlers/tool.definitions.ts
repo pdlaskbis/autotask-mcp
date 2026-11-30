@@ -597,6 +597,14 @@ export const TOOL_DEFINITIONS: McpTool[] = [
             },
             required: ['name', 'value']
           }
+        },
+        contractID: {
+          type: 'number',
+          description: 'Contract ID to bill the ticket against. Must be a contract of the ticket\'s company. Leave unset when unsure; the tech picks it before close.'
+        },
+        configurationItemID: {
+          type: 'number',
+          description: 'Asset (configuration item) ID: the device the ticket is about. Must belong to the ticket\'s company. Leave unset rather than guess.'
         }
       },
       required: ['companyID', 'title', 'description']
@@ -651,6 +659,18 @@ export const TOOL_DEFINITIONS: McpTool[] = [
         subIssueType: {
           type: 'number',
           description: 'Sub issue type ID (picklist). Must be valid for the selected issueType. Use autotask_get_field_info (entity "Tickets", field "subIssueType") to discover valid values.'
+        },
+        queueID: {
+          type: 'number',
+          description: 'Queue ID to move the ticket to. Use autotask_list_queues to discover valid IDs.'
+        },
+        contractID: {
+          type: 'number',
+          description: 'Contract ID to bill the ticket against. Must be a contract of the ticket\'s company (see autotask_search_contracts).'
+        },
+        configurationItemID: {
+          type: 'number',
+          description: 'Asset (configuration item) ID: the device the ticket is about. Must belong to the ticket\'s company (see autotask_search_configuration_items).'
         }
       },
       required: ['ticketId']

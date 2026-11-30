@@ -202,3 +202,17 @@ describe('ticket write payload', () => {
     });
   });
 });
+
+// 2026-11-29: Vocator moves tickets between queues, sets the contract before
+// close and links the asset, all by voice. Pin that the update tool declares
+// those three fields and the create tool declares contract and asset.
+describe('queue, contract and asset are declared on the ticket write tools', () => {
+  test('autotask_update_ticket declares queueID, contractID, configurationItemID', () => {
+    const props = declaredProps('autotask_update_ticket');
+    for (const f of ['queueID', 'contractID', 'configurationItemID']) expect(props).toContain(f);
+  });
+  test('autotask_create_ticket declares contractID, configurationItemID', () => {
+    const props = declaredProps('autotask_create_ticket');
+    for (const f of ['contractID', 'configurationItemID']) expect(props).toContain(f);
+  });
+});
