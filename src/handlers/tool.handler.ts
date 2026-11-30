@@ -50,6 +50,10 @@ const TICKET_WRITABLE_FIELDS = [
   'serviceLevelAgreementID',
   'estimatedHours',
   'projectID',
+  // Contract and asset (2026-11-29): Vocator closes tickets by voice and a
+  // client ticket closes with a contract; the asset is the computer at fault.
+  'contractID',
+  'configurationItemID',
   'ticketAdditionalContacts',
   'resolution',
   'userDefinedFields'
