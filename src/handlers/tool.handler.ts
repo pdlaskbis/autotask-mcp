@@ -1383,37 +1383,60 @@ export class AutotaskToolHandler {
         return { result: r, message: `Found ${r.length} quotes` };
       }],
       ['autotask_create_quote', async (a) => {
-        // Elicit company if not provided
-        if (!a.companyId && this.mcpServer) {
+        // Elicit company if not provided. companyId 0 is our own company in
+        // Autotask, so test for null/undefined, never falsy.
+        if (a.companyId == null && this.mcpServer) {
           try {
             const companyId = await this.elicitCompanyId();
-            if (companyId) a = { ...a, companyId: companyId };
+            if (companyId != null) a = { ...a, companyId: companyId };
           } catch { /* proceed without company */ }
         }
 
-        // Elicit opportunity if not provided but company is known
-        if (!a.opportunityId && a.companyId && this.mcpServer) {
-          try {
-            const opps = await s.searchOpportunities({ companyId: a.companyId });
-            if (opps.length > 0) {
-              const options: PicklistValue[] = opps
-                .filter(o => o.id != null)
-                .map(o => ({
-                  value: String(o.id),
-                  label: o.title || `Opportunity #${o.id}`,
-                }));
-              const selected = await this.elicitSelection(
-                `Found ${opps.length} opportunities for this company. Which one should the quote be attached to?`,
-                'opportunityId',
-                options
-              );
-              if (selected) a = { ...a, opportunityId: Number(selected) };
-            }
-          } catch { /* proceed without opportunity */ }
+        // Autotask rejects every quote without an opportunityID ("Value does
+        // not exist for the required field opportunityID"). The old code only
+        // filled it through an elicitation prompt, which claude.ai and most
+        // clients cannot show, so the quote went out without one and failed
+        // (Chris Smith, 2026-12-11; querela #197). Resolve it here instead:
+        //   - exactly one Active opportunity for the company: use it, and say so
+        //   - several: ask through elicitation if the client supports it
+        //   - otherwise: stop with a plain error naming the choices. Never
+        //     create an opportunity silently.
+        let opportunityNote = '';
+        if (a.opportunityId == null && a.companyId != null) {
+          const active = (await s.searchOpportunities({ companyId: a.companyId, status: 1, pageSize: 50 }))
+            .filter(o => o.id != null);
+          if (active.length === 1) {
+            a = { ...a, opportunityId: active[0].id };
+            opportunityNote = ` Attached to the company's only active opportunity ${active[0].id}` +
+              (active[0].title ? ` (${active[0].title})` : '') + '.';
+          } else if (active.length > 1 && this.mcpServer) {
+            const options: PicklistValue[] = active.map(o => ({
+              value: String(o.id),
+              label: o.title || `Opportunity #${o.id}`,
+            }));
+            const selected = await this.elicitSelection(
+              `Found ${active.length} active opportunities for this company. Which one should the quote be attached to?`,
+              'opportunityId',
+              options
+            );
+            if (selected) a = { ...a, opportunityId: Number(selected) };
+          }
+          if (a.opportunityId == null) {
+            const listed = active.slice(0, 10)
+              .map(o => `${o.id}${o.title ? ` (${o.title})` : ''}`)
+              .join('; ');
+            throw new Error(
+              active.length === 0
+                ? `Autotask requires every quote to be attached to an opportunity, and company ${a.companyId} has no active opportunity. ` +
+                  'Create one first with autotask_create_opportunity (ask the user before creating it), then call autotask_create_quote again with its opportunityId.'
+                : `Autotask requires every quote to be attached to an opportunity, and company ${a.companyId} has ${active.length} active opportunities: ${listed}. ` +
+                  'Ask the user which one, then call autotask_create_quote again with that opportunityId.'
+            );
+          }
         }
 
         const id = await s.createQuote({ name: a.name, description: a.description, companyID: a.companyId, contactID: a.contactId, opportunityID: a.opportunityId, effectiveDate: a.effectiveDate, expirationDate: a.expirationDate });
-        return { result: id, message: `Successfully created quote with ID: ${id}` };
+        return { result: id, message: `Successfully created quote with ID: ${id}.${opportunityNote}` };
       }],
 
       // Opportunities

@@ -537,14 +537,6 @@ export const TOOL_DEFINITIONS: McpTool[] = [
           type: 'number',
           description: 'Contact ID for the ticket'
         },
-        configurationItemID: {
-          type: 'number',
-          description: 'Asset (configuration item) ID for the ticket. Must be an active asset of the same company. Use autotask_search_configuration_items to find it.'
-        },
-        contractID: {
-          type: 'number',
-          description: 'Contract ID to bill the ticket against. Must be an active contract of the same company. Use autotask_search_contracts to find it.'
-        },
         queueID: {
           type: 'number',
           description: 'Queue ID to route the ticket to. Use autotask_list_queues to discover valid IDs.'
@@ -659,14 +651,6 @@ export const TOOL_DEFINITIONS: McpTool[] = [
         contactID: {
           type: 'number',
           description: 'Contact ID for the ticket'
-        },
-        configurationItemID: {
-          type: 'number',
-          description: 'Asset (configuration item) ID for the ticket. Must be an active asset of the same company. Use autotask_search_configuration_items to find it.'
-        },
-        contractID: {
-          type: 'number',
-          description: 'Contract ID to bill the ticket against. Must be an active contract of the same company. Use autotask_search_contracts to find it.'
         },
         issueType: {
           type: 'number',
@@ -1697,7 +1681,7 @@ export const TOOL_DEFINITIONS: McpTool[] = [
   },
   {
     name: 'autotask_create_quote',
-    description: 'Create a new quote',
+    description: 'Create a new quote (header only; add lines with autotask_create_quote_item). Autotask requires every quote to be attached to an opportunity. Pass opportunityId if you know it; otherwise the tool uses the company\'s only active opportunity, or stops and lists the choices. If the company has none, ask the user, create one with autotask_create_opportunity, then retry. Bill-to/ship-to/sold-to addresses are filled from the company automatically.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -1719,7 +1703,7 @@ export const TOOL_DEFINITIONS: McpTool[] = [
         },
         opportunityId: {
           type: 'number',
-          description: 'Associated opportunity ID'
+          description: 'Opportunity the quote belongs to (Autotask requires one). Omit to use the company\'s only active opportunity.'
         },
         effectiveDate: {
           type: 'string',
