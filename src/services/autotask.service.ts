@@ -1992,8 +1992,9 @@ export class AutotaskService {
       // Autotask requires all three location IDs. They reference QuoteLocations,
       // not CompanyLocations, and each quote gets its own snapshot rows --
       // see createQuoteLocationForCompany().
+      // companyID 0 is our own company in Autotask: test for null, not falsy.
       if (
-        quote.companyID &&
+        quote.companyID != null &&
         (!quote.billToLocationID || !quote.shipToLocationID || !quote.soldToLocationID)
       ) {
         try {
