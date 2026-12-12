@@ -36,9 +36,11 @@ const config: McpServerConfig = {
   },
 };
 
-function makeHandler(opps: Array<{ id: number; title?: string }>) {
+function makeHandler(opps: Array<{ id: number; title?: string; companyID?: number }>) {
   const service = new AutotaskService(config, logger);
-  const searchSpy = jest.spyOn(service, 'searchOpportunities').mockResolvedValue(opps as any);
+  // Rows default to the company asked about, as a correctly filtered search returns.
+  const searchSpy = jest.spyOn(service, 'searchOpportunities').mockImplementation(async (o: any) =>
+    opps.map(r => ({ companyID: o.companyId, ...r })) as any);
   const createSpy = jest.spyOn(service, 'createQuote').mockResolvedValue(7800);
   const createOppSpy = jest.spyOn(service, 'createOpportunity');
   const handler = new AutotaskToolHandler(service, logger);
@@ -116,6 +118,33 @@ describe('autotask_create_quote opportunity resolution', () => {
   test('the tool description tells the caller an opportunity is required', () => {
     const tool = TOOL_DEFINITIONS.find(t => t.name === 'autotask_create_quote')!;
     expect(tool.description).toMatch(/requires every quote to be attached to an opportunity/);
+  });
+});
+
+describe('company 0 and other companies\' opportunities', () => {
+  test('an opportunity belonging to another company is never used', async () => {
+    const { handler, createSpy } = makeHandler([{ id: 30246362, title: 'Server Quote', companyID: 29684330 }]);
+
+    const result = await handler.callTool('autotask_create_quote', { companyId: 0, name: 'Q' });
+
+    expect(result.isError).toBe(true);
+    expect(text(result)).toMatch(/no active opportunity/);
+    expect(createSpy).not.toHaveBeenCalled();
+  });
+
+  test.each(['searchOpportunities', 'searchQuotes'] as const)('%s keeps the companyID filter for company 0', async (method) => {
+    const service = new AutotaskService(config, logger);
+    const bodies: any[] = [];
+    jest.spyOn(globalThis, 'fetch').mockImplementation(async (_input, init) => {
+      if (init?.body) bodies.push(JSON.parse(init.body as string));
+      const b = { items: [], pageDetails: { count: 0, nextPageUrl: null } };
+      return { ok: true, status: 200, text: async () => JSON.stringify(b), json: async () => b } as unknown as Response;
+    });
+
+    await (service as any)[method]({ companyId: 0 });
+
+    const filters = JSON.stringify(bodies);
+    expect(filters).toMatch(/"field":"companyID","op":"eq","value":0|"op":"eq","field":"companyID","value":0/);
   });
 });
 

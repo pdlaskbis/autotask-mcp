@@ -1907,8 +1907,10 @@ export class AutotaskService {
     try {
       this.logger.debug('Searching quotes with options:', options);
       const filters: QueryFilter[] = [];
-      if (options.companyId) {
-        filters.push({ field: 'accountId', op: 'eq', value: options.companyId });
+      // companyId 0 is our own company: test for null, never falsy, or the
+      // filter is dropped and every company's rows come back.
+      if (options.companyId != null) {
+        filters.push({ field: 'companyID', op: 'eq', value: options.companyId });
       }
       if (options.contactId) {
         filters.push({ field: 'contactId', op: 'eq', value: options.contactId });
@@ -2044,7 +2046,9 @@ export class AutotaskService {
     try {
       this.logger.debug('Searching opportunities with options:', options);
       const filters: QueryFilter[] = [];
-      if (options.companyId) {
+      // companyId 0 is our own company: test for null, never falsy, or the
+      // filter is dropped and every company's rows come back.
+      if (options.companyId != null) {
         filters.push({ field: 'companyID', op: 'eq', value: options.companyId });
       }
       if (options.searchTerm) {
