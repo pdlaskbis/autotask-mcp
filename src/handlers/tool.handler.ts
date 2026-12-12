@@ -1403,8 +1403,12 @@ export class AutotaskToolHandler {
         //     create an opportunity silently.
         let opportunityNote = '';
         if (a.opportunityId == null && a.companyId != null) {
+          // Keep only this company's rows, whatever the search returned: an
+          // unfiltered search once listed every client's opportunities here
+          // (companyId 0, 2026-12-11), and a quote must never be attached to
+          // another company's opportunity.
           const active = (await s.searchOpportunities({ companyId: a.companyId, status: 1, pageSize: 50 }))
-            .filter(o => o.id != null);
+            .filter(o => o.id != null && o.companyID === a.companyId);
           if (active.length === 1) {
             a = { ...a, opportunityId: active[0].id };
             opportunityNote = ` Attached to the company's only active opportunity ${active[0].id}` +
